@@ -1,0 +1,5 @@
+[mcp_servers.integration_diagnostics]
+command = "python"
+args = ["scripts/start_diagnostics_mcp.py"]
+cwd = "."
+enabled_tools = ["get_queue_status", "search_logs", "find_failures", "get_order_timeline"]

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block content %}
+  <header class="page-heading"><h1>Документация API</h1><p>Асинхронный приём заявок и проверка результата.</p></header>
+  <div class="stack docs-content">
+    <section class="panel">
+      <div class="panel-head"><h2>Справочник версии 1</h2></div>
+      <div class="panel-copy button-row"><a class="button" href="/admin/api/reference">Открыть Swagger UI</a><a class="button secondary" href="/admin/api/openapi.json" download="openapi.json">Скачать OpenAPI</a></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Приём тестового заказа</h2></div>
+      <div class="panel-copy">
+        <ol class="guide">
+          <li>Создайте подключение в админке и сохраните выданный API-ключ.</li>
+          <li>Вызовите <code>POST /v1/orders</code> с заголовками <code>Authorization: Bearer …</code> и <code>Idempotency-Key</code>.</li>
+          <li>Ответ <code>202 Accepted</code> содержит ID заказа и задачи. Повтор с теми же данными возвращает ту же задачу. Изменение данных для того же заказа возвращает <code>409</code>.</li>
+          <li>Получите результат через <code>GET /v1/orders/{id}</code> с ключом того же магазина.</li>
+        </ol>
+        <p>Чтобы проверить оформление в браузере, передайте <code>dry_run: true</code> и <code>checkout_preview: true</code>. Воркер проверит актуальные остатки, проведёт каждую часть до экрана подтверждения и вернёт её состояние. Для расчёта на демонстрационных остатках используйте <code>preview_stock</code> без <code>checkout_preview</code>.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Доставка и оплата</h2></div>
+      <div class="panel-copy">
+        <p>Во всех вариантах доставки передавайте <code>given_name</code>, <code>family_name</code>, <code>phone</code> и <code>settlement_ref</code> в объекте <code>delivery</code>.</p>
+        <ul class="guide">
+          <li><code>branch</code> — отделение. Передайте его UUID в <code>warehouse_ref</code>.</li>
+          <li><code>locker</code> — поштомат. Передайте его UUID в <code>warehouse_ref</code>.</li>
+          <li><code>address</code> — на адрес. Передайте отчество в <code>patronymic</code> и номер дома в <code>house</code>. Если указаны улица и квартира, передайте <code>street_ref</code> и <code>apartment</code>. Для частного дома задайте <code>private_house: true</code>. По умолчанию флаг равен <code>false</code>.</li>
+        </ul>
+        <p>Для обоих способов оплаты передавайте <code>payment.total_minor</code> и, если покупатель уже внёс часть суммы, <code>payment.prepaid_minor</code>. Все суммы указываются целым числом в копейках.</p>
+        <ul class="guide">
+          <li><code>cod</code> — «Накладений». К оплате при получении идёт разница между общей суммой и полученной предоплатой.</li>
+          <li><code>prepaid</code> — «Передплата». При полной оплате передайте всю сумму в <code>prepaid_minor</code>. Наложенный платёж равен нулю.</li>
+        </ul>
+        <p>В <code>lines[].sale_total_minor</code> передавайте цену продажи всей строки после скидок. Укажите её для всех строк. В результате тестового подбора для каждого поставщика возвращаются <code>sale_total_minor</code> и, если передана оплата, <code>cod_minor</code>. Наложенный платёж распределяется пропорционально цене частей. Если цена всего заказа по строкам равна нулю, распределение идёт по количеству единиц.</p>
+        <p>В Swagger у <code>POST /v1/orders</code> доступны примеры трёх способов доставки и отдельный пример для браузерного прогона.</p>
+        <p>Браузерному воркеру можно передать <code>settlement_hint</code>, <code>warehouse_hint</code> и <code>street_hint</code> для поиска по названию или номеру. Он проверяет выбранное значение по UUID из заявки.</p>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Вебхук order.updated</h2></div>
+      <div class="panel-copy">
+        <p>Сервис отправляет <code>POST</code> на URL вебхука подключения. Тело содержит <code>event_id</code>, <code>type</code>, <code>occurred_at</code>, <code>store_id</code> и полный снимок <code>order</code> со всеми частями. Состояние заказа и его версия также доступны через <code>GET /v1/orders/{id}</code>.</p>
+        <ul class="guide">
+          <li>Проверьте подпись <code>X-Webhook-Signature</code>. Это HMAC-SHA256 от <code>timestamp + "." + исходное тело</code> с секретом подключения. Время попытки приходит в <code>X-Webhook-Timestamp</code>, ID события в <code>X-Webhook-Id</code>.</li>
+          <li>Найдите заказ через <code>order.external_order_id</code> и применяйте только версии <code>order.version</code> новее сохранённой. Повторная доставка сохраняет тот же <code>event_id</code>.</li>
+          <li>Каждая часть поставщика содержит <code>crm_rows</code> со строками CRM и <code>shipments</code> с полными номерами ТТН. Несколько строк могут ссылаться на одну посылку через <code>shipment_id</code>. Статус вкладки CRM и статус доставки передаются отдельно. <a href="#status-codes">Справочник статусов</a>.</li>
+          <li>Подтверждайте приём статусом <code>2xx</code>. При неуспешном ответе сервис повторяет доставку.</li>
+          <li>Для браузерного прогона <code>order.dry_run</code> равно <code>true</code>. После проверки заказ получает <code>preview_completed</code>, а массивы <code>crm_rows</code> и <code>shipments</code> пусты.</li>
+        </ul>
+      </div>
+    </section>
+    <section class="panel" id="status-codes">
+      <div class="panel-head"><h2>Коды статусов</h2></div>
+      <div class="panel-copy">
+        <p><code>crm_status</code> показывает, где найдена строка заказа или что сервис обнаружил её отмену.</p>
+        <ul class="guide">
+          {% for state, label in crm_states.items() %}<li><code>{{ state.value }}</code> — «{{ label }}».</li>{% endfor %}
+        </ul>
+        <p>У ранее найденной в «Нові» строки без ТТН появляется <code>crm_status: cancelled</code> после двух полных сверок подряд, в которых строка отсутствует во всех вкладках. Номер CRM сохраняется. Если строка появляется снова, сервис восстанавливает её статус по данным CRM.</p>
+        <p>Такая сверка обновляет <code>parts[].status</code> и <code>order.status</code> и отправляет <code>order.updated</code>. Для полностью отменённой части или заказа используется <code>cancelled</code>, для частичной отмены — <code>partially_cancelled</code>. Части с неподтверждённым оформлением по-прежнему требуют сверки.</p>
+        <p>В <code>crm_rows</code> и <code>shipments</code> поле <code>delivery_status_code</code> содержит числовой код CRM, <code>delivery_status</code> — строковый ключ, а <code>delivery_status_raw</code> — текст из CRM. Для незнакомого текста ключ равен <code>unknown</code>, код — <code>null</code>. Если статуса ещё нет, все три поля равны <code>null</code>.</p>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="Соответствие кодов статусов ТТН">
+          <thead><tr><th scope="col">Код CRM</th><th scope="col">Ключ API</th><th scope="col">Название в CRM</th></tr></thead>
+          <tbody>{% for code in tracking_codes %}
+            <tr><td>{{ code.value }}</td><td><code>{{ code.status.value }}</code></td><td>{{ code.label }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+{% endblock %}

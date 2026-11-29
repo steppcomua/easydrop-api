@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+  <header class="page-heading heading-actions">
+    <h1>Подключения</h1>
+    <a class="button" href="/admin/connections/new">Создать подключение</a>
+  </header>
+  <section class="panel" aria-label="Подключения магазинов">
+    {% if stores %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Подключение</th><th scope="col">Логин CRM</th><th scope="col">Вебхук</th><th scope="col">Прокси</th><th scope="col">Действие</th></tr></thead>
+        <tbody>
+          {% for store in stores %}<tr>
+            <td><strong>{{ store.name }}</strong><small><code>{{ store.id }}</code></small></td>
+            <td>{% if store.crm_username %}<code>{{ store.crm_username }}</code>{% else %}<span class="muted">Не указан</span>{% endif %}</td>
+            <td>{{ 'Настроен' if store.has_webhook else 'Не задан' }}</td>
+            <td>{{ 'Настроен' if store.has_proxy else 'Прямое соединение' }}</td>
+            <td><a href="/admin/connections/{{ store.id }}" aria-label="Редактировать {{ store.name }}">Редактировать</a></td>
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="panel-copy">Подключений пока нет.</p>{% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block content %}
+  <a class="back" href="/admin/">← Все заказы</a>
+  <header class="page-heading order-heading">
+    <div><h1>{{ title }}</h1><p>{{ order.store_name }} · {{ order.account_name }}</p></div>
+    <div class="button-row">
+      {% if order.job_status == 'failed' %}<span class="status needs_review">Ошибка очереди</span>{% else %}<span class="status {{ order.status }}">{{ status_text[order.status] }}</span>{% endif %}
+      {% if can_reconcile %}
+      <form action="/admin/orders/{{ order.id }}/reconcile" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="button secondary" type="submit">Сверить в CRM</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <div class="dashboard-grid">
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Позиции заказа</h2></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Модель</th><th scope="col">Размер</th><th scope="col">Количество</th><th scope="col">Кандидаты</th></tr></thead>
+          <tbody>{% for line in order.lines %}<tr><td>{{ line.model_id }}</td><td>{{ line.size }}</td><td>{{ line.quantity }}</td><td>{{ line.candidates|length }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Результат проверки</h2></div>
+        {% if parts or (order.result and order.result.parts) %}
+          {% for part in parts or order.result.parts %}<div class="part"><h3>{{ part.supplier_name }}</h3>
+            {% if part.status is defined %}<p class="muted">{{ part_status[part.status] }}</p>{% endif %}
+            {% if part.error_code %}<p><code>{{ part.error_code }}</code></p>{% endif %}
+            <ul>
+            {% for item in part['items'] %}<li>{{ item.article }} · размер {{ item.size }} · {{ item.quantity }} шт.</li>{% endfor %}
+          </ul>
+            {% if part.sale_total_minor is defined and part.sale_total_minor is not none %}<p>Цена продажи клиенту {{ part.sale_total_minor|uah }}</p>{% endif %}
+            {% if part.cod_minor is defined and part.cod_minor is not none %}<p>Наложенный платёж {{ part.cod_minor|uah }}</p>{% endif %}
+            {% if part.crm_rows %}
+              <ul>{% for row in part.crm_rows %}
+                <li>CRM № {{ row.crm_order_id }}{% if row.model_name %} · {{ row.model_name }}{% endif %}{% if row.size %} · размер {{ row.size }}{% endif %}{% if row.crm_status %} · {{ crm_states[row.crm_status] }}{% endif %}{% if row.delivery_status_raw %} · {{ row.delivery_status_raw }}{% endif %}</li>
+              {% endfor %}</ul>
+            {% endif %}
+            {% if part.shipments %}
+              <ul>{% for shipment in part.shipments %}
+                <li>ТТН <code>{{ shipment.tracking_number }}</code>{% if shipment.delivery_status_raw %} · {{ shipment.delivery_status_raw }}{% endif %}</li>
+              {% endfor %}</ul>
+            {% endif %}
+          </div>{% endfor %}
+        {% elif order.result and order.result.outcome == 'validated' %}
+          <p class="panel-copy">Заявка проверена. Для расчёта распределения добавьте тестовые остатки.</p>
+        {% elif order.result and order.result.outcome == 'insufficient_stock' %}
+          <p class="panel-copy">Тестовых остатков недостаточно для всех размеров.</p>
+        {% else %}<p class="panel-copy">Результат появится после обработки задачи воркером.</p>{% endif %}
+      </section>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>Хронология</h2></div>
+      <ol class="timeline">
+        {% for item in timeline %}<li><strong>{{ event_text.get(item.kind, item.kind) }}</strong>
+          {% if item.detail.error_code %}<div><code>{{ item.detail.error_code }}</code></div>{% endif %}
+          {% if item.kind == 'crm_rows_cancelled' %}<div>CRM № {{ item.detail.crm_order_ids|join(', ') }}</div>{% endif %}
+          {% if item.detail.matched_parts is defined %}<div>Найдено {{ item.detail.matched_parts }} из {{ item.detail.checked_parts }} частей.</div>{% endif %}
+          <time datetime="{{ item.created_at.isoformat() }}">{{ item.created_at|local_time }}</time></li>{% endfor %}
+      </ol>
+      <dl class="references"><div><dt>Задача очереди</dt><dd>#{{ order.queue_job_id }}</dd></div><div><dt>Попытки</dt><dd>{{ order.attempts or 0 }}</dd></div><div><dt>ID запроса</dt><dd><code>{{ order.request_id }}</code></dd></div></dl>
+    </section>
+  </div>
+{% endblock %}

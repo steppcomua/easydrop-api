@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+  <header class="page-heading"><h1>Журнал</h1></header>
+  <form action="/admin/logs" class="log-filters" method="get" role="search">
+    <label class="log-query">Поиск<input type="search" name="q" value="{{ q }}" maxlength="160" placeholder="Номер заказа, ID запроса или код ошибки"></label>
+    <label>Источник<select name="source"><option value="">Все</option>{% for key, label in [('api','API'), ('worker','Воркер'), ('queue','Очередь'), ('admin','Админка')] %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Уровень<select name="level"><option value="">Все</option>{% for key, label in [('info','Информация'), ('warning','Предупреждение'), ('error','Ошибка')] %}<option value="{{ key }}"{% if key == level %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Период<select name="hours">{% for key, label in [(24,'24 часа'), (168,'7 дней'), (720,'30 дней')] %}<option value="{{ key }}"{% if key == hours %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="check-label"><input type="checkbox" name="scope" value="failures"{% if scope == 'failures' %} checked{% endif %}> Только сбои</label>
+    <div class="form-actions"><button class="button" type="submit">Найти</button><a href="/admin/logs">Сбросить</a></div>
+  </form>
+  <section class="panel" aria-label="Результаты поиска">
+    {% if rows %}<div class="table-wrap"><table class="log-table">
+      <thead><tr><th scope="col">Время</th><th scope="col">Уровень</th><th scope="col">Событие</th><th scope="col">Заказ</th><th scope="col">Источник</th></tr></thead>
+      <tbody>{% for row in rows %}<tr>
+        <td class="date">{{ row.created_at|local_time }}</td>
+        <td><span class="log-level {{ row.level }}">{{ {'info':'Информация', 'warning':'Предупреждение', 'error':'Ошибка'}[row.level] }}</span></td>
+        <td><strong>{{ labels.get(row.kind, row.kind) }}</strong>
+          {% if row.detail.error_code or row.detail.status %}<small><code>{{ row.detail.error_code or row.detail.status }}</code></small>{% endif %}
+          <details><summary>Детали</summary><code>{{ row.detail|tojson }}</code>{% if row.request_id %}<small>ID запроса <code>{{ row.request_id }}</code></small>{% endif %}</details>
+        </td>
+        <td>{% if row.order_id %}<a href="/admin/orders/{{ row.order_id }}">{{ row.external_order_id }}</a>{% endif %}{% if row.store_id %}<small>{{ row.store_id }}</small>{% endif %}{% if not row.order_id and not row.store_id %}—{% endif %}</td>
+        <td>{{ {'api':'API', 'worker':'Воркер', 'queue':'Очередь', 'admin':'Админка'}[row.source] }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="panel-copy">За выбранный период записи не найдены.</p>{% endif %}
+  </section>
+  {% if previous_page or next_page %}<nav class="form-actions" aria-label="Страницы журнала">{% if previous_page %}<a href="{{ previous_page }}">Назад</a>{% endif %}<span>Страница {{ page }}</span>{% if next_page %}<a href="{{ next_page }}">Далее</a>{% endif %}</nav>{% endif %}
+{% endblock %}

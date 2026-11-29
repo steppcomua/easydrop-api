@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+  <header class="page-heading"><h1>Заказы</h1></header>
+  <dl class="metrics" aria-label="Сводка по заказам">
+    <div><dt>Принято</dt><dd>{{ metrics.total }}</dd></div>
+    <div><dt>В очереди</dt><dd>{{ metrics.waiting }}</dd></div>
+    <div><dt>Проверено</dt><dd>{{ metrics.completed }}</dd></div>
+    <div><dt>Требуют внимания</dt><dd>{{ metrics.review }}</dd></div>
+  </dl>
+  <div class="dashboard-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>Последние заказы</h2></div>
+      {% if orders %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Заказ</th><th scope="col">Подключение</th><th scope="col">Состояние</th><th scope="col">Принят</th></tr></thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><a class="order-link" href="/admin/orders/{{ order.id }}">{{ order.external_order_id }}</a></td>
+              <td>{{ order.store_name }}<small>{{ order.account_name }}</small></td>
+              <td>{% if order.job_status == 'failed' %}<span class="status needs_review">Ошибка очереди</span>{% else %}<span class="status {{ order.status }}">{{ status_text[order.status] }}</span>{% endif %}</td>
+              <td class="date">{{ order.created_at|local_time }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="empty"><h3>Заказов пока нет</h3><p>Отправьте тестовую заявку через API. Она появится здесь после сохранения.</p><a href="/admin/api">Открыть документацию</a></div>{% endif %}
+    </section>
+    <section class="panel worker-panel" aria-label="Состояние очереди">
+      <div class="panel-head"><h2>Очередь</h2></div>
+      <div class="worker-body">
+        <span class="worker-label {% if workers.active %}online{% endif %}"><span aria-hidden="true"></span>{% if workers.active %}Воркер на связи{% else %}Воркер не обнаружен{% endif %}</span>
+        <dl class="facts"><div><dt>Активных воркеров</dt><dd>{{ workers.active }}</dd></div><div><dt>Последний сигнал</dt><dd>{{ workers.latest|local_time }}</dd></div></dl>
+        <p class="muted">Время указано по Киеву.</p>
+      </div>
+    </section>
+  </div>
+{% endblock %}

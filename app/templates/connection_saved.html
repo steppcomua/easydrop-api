@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+  <header class="page-heading"><h1>Подключение сохранено</h1><p>Скопируйте значения для настройки магазина. Они показываются один раз.</p></header>
+  <div class="panel panel-copy connection-receipt">
+    {% if secrets.api_key %}<h2>API-ключ магазина</h2><code>{{ secrets.api_key }}</code>{% endif %}
+    {% if secrets.webhook_secret %}<h2>Секрет подписи вебхука</h2><code>{{ secrets.webhook_secret }}</code>{% endif %}
+  </div>
+  <div class="form-actions"><a class="button" href="/admin/connections/{{ store_id }}">К настройкам подключения</a><a href="/admin/connections">Все подключения</a></div>
+{% endblock %}

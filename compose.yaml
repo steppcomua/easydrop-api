@@ -1,0 +1,72 @@
+x-logging: &logging
+  driver: local
+
+x-app: &app
+  build: .
+  image: easydrop-api:${APP_IMAGE_TAG:-local}
+  env_file: .env
+  logging: *logging
+  environment:
+    DATABASE_URL: postgresql://easydrop:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@database:5432/easydrop
+    APP_HOST: 0.0.0.0
+    APP_PORT: 8765
+
+services:
+  database:
+    image: postgres:17
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: easydrop
+      POSTGRES_USER: easydrop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "easydrop", "-d", "easydrop"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    volumes:
+      - database-data:/var/lib/postgresql/data
+
+  migrate:
+    <<: *app
+    command: ["python", "-m", "app", "init"]
+    depends_on:
+      database:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/healthz', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    ports:
+      - "127.0.0.1:${APP_PORT:-8765}:8765"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 3m
+    shm_size: 512mb
+    command: ["python", "-m", "app", "worker"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "app", "check-worker"]
+      interval: 20s
+      timeout: 8s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  database-data:

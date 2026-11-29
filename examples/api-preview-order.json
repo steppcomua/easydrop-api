@@ -1,0 +1,32 @@
+{
+  "store_id": "stepp-preview",
+  "crm_account_id": "stepp-easydrop",
+  "external_order_id": "api-preview-001",
+  "dry_run": true,
+  "lines": [
+    {
+      "model_id": "air-force-independence-day-black",
+      "size": "39",
+      "quantity": 1,
+      "candidates": [
+        {"supplier_id": 55, "supplier_name": "LUXURY DROP", "priority": 1, "article": "2580", "product_id": 249489, "size_id": 1754085, "size_label": "39"},
+        {"supplier_id": 18225, "supplier_name": "General_stores", "priority": 2, "article": "NK1005", "product_id": 229557, "size_id": 1604136, "size_label": "39"}
+      ]
+    },
+    {
+      "model_id": "air-force-independence-day-black",
+      "size": "42",
+      "quantity": 3,
+      "candidates": [
+        {"supplier_id": 55, "supplier_name": "LUXURY DROP", "priority": 1, "article": "2580", "product_id": 249489, "size_id": 1754088, "size_label": "42"},
+        {"supplier_id": 18225, "supplier_name": "General_stores", "priority": 2, "article": "NK1005", "product_id": 229557, "size_id": 1604139, "size_label": "42"}
+      ]
+    }
+  ],
+  "preview_stock": [
+    {"supplier_id": 55, "product_id": 249489, "size_id": 1754085, "quantity": 0},
+    {"supplier_id": 55, "product_id": 249489, "size_id": 1754088, "quantity": 3},
+    {"supplier_id": 18225, "product_id": 229557, "size_id": 1604136, "quantity": 2},
+    {"supplier_id": 18225, "product_id": 229557, "size_id": 1604139, "quantity": 2}
+  ]
+}

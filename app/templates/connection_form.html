@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+  <a class="back" href="/admin/connections">← Подключения</a>
+  <header class="page-heading order-heading"><h1>{{ title }}</h1></header>
+  {% if error and not error_field %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  {% if saved %}<p class="notice" role="status">Настройки сохранены.</p>{% endif %}
+  <form class="settings-form" method="post" action="{{ '/admin/connections/new' if creating else '/admin/connections/' ~ values.store_id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <fieldset class="settings-group">
+      <legend>Подключение</legend>
+      <label>Название<input name="name" value="{{ values.name or '' }}" maxlength="160" required></label>
+      {% if creating %}
+      <label>ID магазина<input name="store_id" value="{{ values.store_id or '' }}" maxlength="64" pattern="[a-z0-9][a-z0-9\-]{0,63}" placeholder="my-store" aria-describedby="store-id-help" required></label>
+      <p id="store-id-help" class="muted">Используется в API. Подойдут строчные латинские буквы, цифры и дефис.</p>
+      {% else %}
+      <dl class="settings-reference"><dt>ID магазина</dt><dd><code>{{ values.store_id }}</code></dd></dl>
+      {% endif %}
+    </fieldset>
+    <fieldset class="settings-group">
+      <legend>Вход в CRM</legend>
+      {% if values.linked_stores and values.linked_stores > 1 %}<p class="muted">Логин, пароль и прокси общие для {{ values.linked_stores }} магазинов на этом аккаунте CRM.</p>{% endif %}
+      <div class="settings-pair">
+        <label>Логин CRM
+          <input name="crm_username" value="{{ values.crm_username or '' }}" maxlength="256" autocomplete="off"{% if error_field == 'crm_username' %} aria-invalid="true" aria-describedby="crm-username-error" autofocus{% endif %}>
+          {% if error_field == 'crm_username' %}<span id="crm-username-error" role="alert">{{ error }}</span>{% endif %}
+        </label>
+        <label>Пароль CRM
+          <input name="crm_password" type="password" maxlength="512" autocomplete="new-password" aria-describedby="crm-password-help{% if error_field == 'crm_password' %} crm-password-error{% endif %}"{% if error_field == 'crm_password' %} aria-invalid="true" autofocus{% endif %}>
+          {% if error_field == 'crm_password' %}<span id="crm-password-error" role="alert">{{ error }}</span>{% endif %}
+        </label>
+      </div>
+      <p id="crm-password-help" class="muted">{% if values.has_crm_password %}Пароль сохранён. При том же логине можно оставить поле пароля пустым. Чтобы удалить данные входа, очистите оба поля.{% else %}Укажите логин и пароль от кабинета CRM.{% endif %}</p>
+    </fieldset>
+    <fieldset class="settings-group">
+      <legend>Вебхук</legend>
+      <label>URL вебхука<input name="webhook_url" type="url" inputmode="url" value="{{ values.webhook_url or '' }}" maxlength="2000" placeholder="https://shop.example/webhook" aria-describedby="webhook-help"></label>
+      <p id="webhook-help" class="muted">Адрес сайта, который будет получать обновления заказов.</p>
+      <label>Секрет подписи<input name="webhook_secret" type="password" autocomplete="new-password" maxlength="256" aria-describedby="signature-help"></label>
+      <p id="signature-help" class="muted">{% if values.has_webhook_secret %}Секрет сохранён. Заполните поле, если хотите его заменить.{% else %}Если оставить поле пустым, сервис создаст секрет при сохранении URL.{% endif %}</p>
+    </fieldset>
+    <fieldset class="settings-group">
+      <legend>Прокси</legend>
+      <label>Адрес прокси<input name="proxy_url" inputmode="url" value="{{ values.proxy_url or '' }}" maxlength="512" placeholder="http://proxy.example:3128" aria-describedby="proxy-help"></label>
+      <p id="proxy-help" class="muted">HTTP, HTTPS или SOCKS5. Пустое поле означает прямое соединение.</p>
+      <div class="settings-pair">
+        <label>Логин<input name="proxy_username" value="{{ values.proxy_username or '' }}" maxlength="256" autocomplete="off"></label>
+        <label>Пароль<input name="proxy_password" type="password" autocomplete="new-password" maxlength="512"{% if values.has_proxy_password %} aria-describedby="proxy-password-help"{% endif %}></label>
+      </div>
+      {% if values.has_proxy_password %}<p id="proxy-password-help" class="muted">Пароль сохранён для текущего адреса и логина.</p>{% endif %}
+    </fieldset>
+    <div class="form-actions"><button class="button" type="submit">{{ 'Создать подключение' if creating else 'Сохранить изменения' }}</button><a href="/admin/connections">Отмена</a></div>
+  </form>
+{% endblock %}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}{% if request.session.get('admin') %} · EasyDrop{% endif %}</title>
+  <link rel="stylesheet" href="{{ request.app.url_path_for('assets', path='admin.css') }}?v=4">
+</head>
+<body>
+{% if request.session.get('admin') %}
+  <div class="workspace">
+    <aside class="sidebar">
+      <a class="brand" href="/admin/">EasyDrop</a>
+      <nav class="navigation" aria-label="Разделы админки">
+        <a href="/admin/" {% if section == 'orders' %}aria-current="page"{% endif %}>Заказы</a>
+        <a href="/admin/connections" {% if section == 'connections' %}aria-current="page"{% endif %}>Подключения</a>
+        <a href="/admin/logs" {% if section == 'logs' %}aria-current="page"{% endif %}>Журнал</a>
+        <a href="/admin/api" {% if section == 'docs' %}aria-current="page"{% endif %}>Документация API</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="mode"><span aria-hidden="true"></span> {{ 'Рабочий режим' if live_checkout else 'Тестовый режим' }}</span>
+        <form action="/admin/logout" method="post" class="sign-out">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit">Выйти</button>
+        </form>
+      </div>
+    </aside>
+    <main class="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% else %}
+  {% block guest %}{% endblock %}
+{% endif %}
+</body>
+</html>

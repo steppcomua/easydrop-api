@@ -1,0 +1,7 @@
+.git
+.venv
+.env
+.env.*
+.runtime
+**/__pycache__
+playwright-output
